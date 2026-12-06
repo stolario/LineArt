@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LineArt — векторное рисование</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="toolbar">
+  <div class="group">
+    <button id="btnNew" title="Новый холст">Новый</button>
+    <button id="btnOpen" title="Открыть JSON (Ctrl+O)">Открыть</button>
+    <button id="btnSave" title="Сохранить JSON (Ctrl+S)">Сохранить</button>
+    <button id="btnPng" title="Экспорт в PNG">PNG</button>
+    <button id="btnSvg" title="Экспорт в SVG (векторный)">SVG</button>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+  </div>
+  <div class="group tools">
+    <button class="tool" data-tool="select" title="Выбор (V)">↖ Выбор</button>
+    <button class="tool" data-tool="line" title="Линия (L)">✎ Линия</button>
+    <button class="tool" data-tool="bend" title="Кривизна изгиба (B): тяните точку влево/вправо">⌒ Кривизна</button>
+    <button class="tool" data-tool="fill" title="Заливка (F)">◧ Заливка</button>
+  </div>
+  <div class="group">
+    <label title="Цвет новой линии">Линия <input type="color" id="curLineColor" value="#1e1e1e"></label>
+    <label title="Толщина новой линии, px">Толщ. <input type="number" id="curLineWidth" min="0.5" max="500" step="0.5" value="3" class="num"></label>
+    <label title="Новые линии — плавные кривые"><input type="checkbox" id="curSmooth" checked> Кривая</label>
+    <label title="Цвет новой заливки">Заливка <input type="color" id="curFillColor" value="#4f8ef7"></label>
+  </div>
+  <div class="group">
+    <button id="btnSize" title="Размер холста">Холст: <span id="docInfo"></span></button>
+    <button id="btnUndo" title="Отменить (Ctrl+Z)">↶</button>
+    <button id="btnRedo" title="Повторить (Ctrl+Y)">↷</button>
+    <button id="btnFit" title="Вписать в окно (0)">⤢</button>
+  </div>
+</header>
+
+<main>
+  <div id="stage"><canvas id="view"></canvas></div>
+  <aside id="panel" hidden></aside>
+</main>
+
+<footer id="status">
+  <span id="stCoords">—</span>
+  <span id="stZoom">100%</span>
+  <span id="stHint"></span>
+</footer>
+
+<div id="toast" hidden></div>
+
+<dialog id="sizeDlg">
+  <form method="dialog" id="sizeForm">
+    <h3 id="sizeTitle">Размер холста</h3>
+    <div class="presets">
+      <button type="button" data-preset="cm,21,29.7">A4</button>
+      <button type="button" data-preset="cm,29.7,21">A4 ↔</button>
+      <button type="button" data-preset="cm,14.8,21">A5</button>
+      <button type="button" data-preset="px,1920,1080">1920×1080</button>
+      <button type="button" data-preset="px,1080,1080">1080×1080</button>
+      <button type="button" data-preset="px,800,600">800×600</button>
+    </div>
+    <div class="frow"><label for="szUnit">Единицы</label>
+      <select id="szUnit"><option value="px">пиксели (px)</option><option value="cm">сантиметры (см)</option></select></div>
+    <div class="frow"><label for="szW">Ширина</label><input type="number" id="szW" step="any" min="0.01" required></div>
+    <div class="frow"><label for="szH">Высота</label><input type="number" id="szH" step="any" min="0.01" required></div>
+    <div class="frow"><label for="szDpi">DPI</label><input type="number" id="szDpi" min="1" max="2400" step="1" required></div>
+    <div class="frow"><label for="szBg">Фон</label><input type="color" id="szBg" value="#ffffff"></div>
+    <div class="frow" id="szScaleRow"><label class="wide"><input type="checkbox" id="szScale"> Масштабировать рисунок под новый размер</label></div>
+    <p id="szPx" class="muted"></p>
+    <p id="szErr" class="err"></p>
+    <menu>
+      <button value="cancel" formnovalidate>Отмена</button>
+      <button value="ok" class="primary">OK</button>
+    </menu>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
