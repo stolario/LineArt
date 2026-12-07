@@ -286,7 +286,7 @@
     if (both || d.side < 0) setK(p, 'ti', k);
     l.smooth = true;
   }
-  const kLabel = p => `до ${KI(p).toFixed(2)} · после ${KO(p).toFixed(2)}`;
+  const kLabel = p => `in ${KI(p).toFixed(2)} · out ${KO(p).toFixed(2)}`;
   function setK(p, key, v) { if (v === 1) delete p[key]; else p[key] = v; }
   function setW(p, v) { v = clamp(Math.round(v * 100) / 100, -500, 500); if (v) p.w = v; else delete p.w; }
   function setS(p, v) { v = clamp(Math.round(v * 100) / 100, 0, 1); if (v === 1) delete p.s; else p.s = v; }
@@ -393,10 +393,10 @@
     if (!f) return '';
     const a = fillArea[f.id];
     if (a === undefined) return '…';
-    if (a === 0) return '<span class="warn">Точка стоит на линии или вне холста — заливки нет</span>';
+    if (a === 0) return '<span class="warn">The point is on a line or outside the canvas — nothing to fill</span>';
     const total = doc.width * doc.height;
-    return `Площадь: ${a.toLocaleString('ru')} px (${(a / total * 100).toFixed(1)}%)` +
-      (a / total > 0.98 && doc.lines.length ? '<br><span class="warn">Область не замкнута — залит почти весь холст</span>' : '');
+    return `Area: ${a.toLocaleString('en')} px (${(a / total * 100).toFixed(1)}%)` +
+      (a / total > 0.98 && doc.lines.length ? '<br><span class="warn">The area is not closed — almost the whole canvas is filled</span>' : '');
   }
   const markFills = () => { fillsDirty = true; req(); };
 
@@ -507,7 +507,7 @@
         label = kLabel(p) + (p.a !== undefined ? ` · ${Math.round(p.a * 180 / Math.PI)}°` : '');
         at = S(p);
       } else if (drag && drag.type === 'bend') {
-        label = drag.pt ? kLabel(drag.pt) : `кривизна линии ${(drag.line.tension ?? 1).toFixed(2)}`;
+        label = drag.pt ? kLabel(drag.pt) : `line curvature ${(drag.line.tension ?? 1).toFixed(2)}`;
         at = drag.pt ? S(drag.pt) : { x: mouse.sx, y: mouse.sy };
       } else {
         const hp = hitAnyPoint(mouse);
@@ -524,7 +524,7 @@
       const hp = hitAnyPoint(mouse);
       if (hp) {
         const p = hp.line.points[hp.i], at = S(p), w = KW(p);
-        const label = `толщина ${r2(hp.line.width + 2 * w)} px (${w >= 0 ? '+' : ''}${r2(w)}) · переход ${KS(p).toFixed(2)}`;
+        const label = `width ${r2(hp.line.width + 2 * w)} px (${w >= 0 ? '+' : ''}${r2(w)}) · transition ${KS(p).toFixed(2)}`;
         ctx.font = '12px system-ui, sans-serif';
         const tw = ctx.measureText(label).width + 10;
         ctx.fillStyle = 'rgba(20,20,24,.9)'; ctx.fillRect(at.x + 10, at.y - 26, tw, 18);
@@ -593,7 +593,7 @@
   function deletePoint(i) {
     const l = selLine();
     if (!l) return;
-    if (l.points.length <= 2) { toast('У линии должно остаться минимум 2 точки'); return; }
+    if (l.points.length <= 2) { toast('A line must keep at least 2 points'); return; }
     l.points.splice(i, 1);
     if (l.closed && l.points.length < 3) l.closed = false;
     selPoint = -1;
@@ -791,7 +791,7 @@
         syncBendInputs();
       } else if (drag.type === 'bend') {
         const dv = (m.sx - drag.sx) / 80, rk = v => clamp(Math.round(v * 20) / 20, 0, 5);
-        if (drag.pt) {   // both sides shift by the same amount; Alt — only "до", Ctrl — only "после"
+        if (drag.pt) {   // both sides shift by the same amount; Alt — only "in", Ctrl — only "out"
           if (!(e.ctrlKey || e.metaKey)) setK(drag.pt, 'ti', rk(drag.t0i + dv));
           if (!e.altKey) setK(drag.pt, 'to', rk(drag.t0o + dv));
         } else drag.line.tension = rk(drag.t0 + dv);
@@ -924,22 +924,22 @@
   function updateCoords(m) {
     const x = Math.floor(m.x), y = Math.floor(m.y);
     let t = `${x}, ${y} px`;
-    if (doc.unit === 'cm') t += `  (${(m.x / doc.dpi * CM_PER_INCH).toFixed(2)}, ${(m.y / doc.dpi * CM_PER_INCH).toFixed(2)} см)`;
+    if (doc.unit === 'cm') t += `  (${(m.x / doc.dpi * CM_PER_INCH).toFixed(2)}, ${(m.y / doc.dpi * CM_PER_INCH).toFixed(2)} cm)`;
     $('#stCoords').textContent = t;
   }
   function updateHint() {
     const h = {
-      select: 'Клик — выбрать линию · Двойной клик по линии — добавить точку · Тяните ромбики на концах касательных — крутизна и направление (Alt — только крутизна, двойной клик — сброс направления) ·Правый клик по точке — удалить · Shift — показать все узлы и точки заливки (Shift + колесо над узлом — толще/тоньше, Ctrl — шаг крупнее) · Колесо — масштаб, Пробел/средняя кнопка — сдвиг',
-      line: 'Клик — точка · Правый клик / двойной клик / Enter — закончить · Клик по первой точке — замкнуть · Backspace — убрать последнюю · Esc — отмена',
-      bend: 'Тяните точку вправо — изгиб круче, влево — положе (0 = острый угол); Alt — только «до», Ctrl — только «после» · Колесо над точкой — точно · Ромбики — каждая сторона отдельно · Тяните саму линию — кривизна всей линии',
-      fill: 'Клик внутри области, ограниченной линиями — залить текущим цветом (повторный клик перекрашивает) · Shift — показать точки заливки',
+      select: 'Click — select a line · Double-click a line — add a point · Drag the diamonds at tangent ends — steepness and direction (Alt — steepness only, double-click — reset direction) · Right-click a point — delete · Shift — show all nodes and fill points (Shift + wheel over a node — thicker/thinner, Ctrl — larger step) · Wheel — zoom, Space/middle button — pan',
+      line: 'Click — add point · Right-click / double-click / Enter — finish · Click the first point — close · Backspace — remove last · Esc — cancel',
+      bend: 'Drag a point right — sharper bend, left — gentler (0 = sharp corner); Alt — only "in", Ctrl — only "out" · Wheel over a point — fine-tune · Diamonds — each side separately · Drag the line itself — curvature of the whole line',
+      fill: 'Click inside an area bounded by lines — fill with the current color (click again to recolor) · Shift — show fill points',
     };
     $('#stHint').textContent = h[tool];
   }
 
   // copy of a line placed just above the original and shifted 15 screen px, then selected
   function duplicateLine(l) {
-    if (!l) { toast('Выберите линию, чтобы её дублировать'); return; }
+    if (!l) { toast('Select a line to duplicate it'); return; }
     const c = JSON.parse(JSON.stringify(l)), d = 15 / vw.s;
     c.id = uid();
     c.points.forEach(p => { p.x = r2(p.x + d); p.y = r2(p.y + d); });
@@ -1000,17 +1000,17 @@
     if (l) {
       const n = l.points.length;
       panel.innerHTML = `
-        <div class="ph"><h3>Линия</h3><button class="x" data-act="close" title="Закрыть (Esc)">✕</button></div>
-        <div class="row"><label>Цвет</label><input type="color" data-k="color" value="${esc(l.color)}"></div>
-        <div class="row"><label>Толщина, px</label>
+        <div class="ph"><h3>Line</h3><button class="x" data-act="close" title="Close (Esc)">✕</button></div>
+        <div class="row"><label>Color</label><input type="color" data-k="color" value="${esc(l.color)}"></div>
+        <div class="row"><label>Width, px</label>
           <input type="range" min="0.5" max="60" step="0.5" data-k="width" value="${l.width}">
           <input type="number" class="num" min="0.5" max="500" step="0.5" data-k="width" value="${l.width}"></div>
-        <div class="row"><label class="wide"><input type="checkbox" data-k="smooth" ${l.smooth ? 'checked' : ''}> Плавная кривая через точки</label></div>
-        <div class="row"><label title="Общая кривизна всех изгибов: 0 — ломаная, 1 — обычно, больше — круче">Кривизна</label>
+        <div class="row"><label class="wide"><input type="checkbox" data-k="smooth" ${l.smooth ? 'checked' : ''}> Smooth curve through points</label></div>
+        <div class="row"><label title="Overall curvature of all bends: 0 — polyline, 1 — normal, higher — sharper">Curvature</label>
           <input type="range" min="0" max="3" step="0.05" data-k="tension" value="${l.tension ?? 1}">
           <input type="number" class="num" min="0" max="5" step="0.05" data-k="tension" value="${l.tension ?? 1}"></div>
-        <h4 id="ptkLabel">${selPoint >= 0 ? 'Точка ' + (selPoint + 1) : 'Точка — (выберите точку)'}</h4>
-        ${[['ti', 'До точки', 'Кривизна со стороны предыдущей точки (0 — угол)'], ['to', 'После точки', 'Кривизна со стороны следующей точки (0 — угол)']].map(([key, name, tip]) => {
+        <h4 id="ptkLabel">${selPoint >= 0 ? 'Point ' + (selPoint + 1) : 'Point — (select a point)'}</h4>
+        ${[['ti', 'Before point', 'Curvature on the previous point side (0 — corner)'], ['to', 'After point', 'Curvature on the next point side (0 — corner)']].map(([key, name, tip]) => {
           const v = selPoint >= 0 ? (key === 'ti' ? KI(l.points[selPoint]) : KO(l.points[selPoint])) : 1, dis = selPoint < 0 ? 'disabled' : '';
           return `<div class="row"><label title="${tip}">${name}</label>
           <input type="range" min="0" max="3" step="0.05" data-k="pk_${key}" value="${v}" ${dis}>
@@ -1018,58 +1018,58 @@
         }).join('')}
         ${(() => {
           const v = selPoint >= 0 ? KW(l.points[selPoint]) : 0, dis = selPoint < 0 ? 'disabled' : '';
-          return `<div class="row"><label title="Сколько пикселей добавляется к толщине с каждой стороны в этом узле; к соседним узлам толщина меняется плавно. 0 — без утолщения">Утолщение</label>
+          return `<div class="row"><label title="Pixels added to the width on each side at this node; width changes smoothly towards neighboring nodes. 0 — no thickening">Thickening</label>
           <input type="range" min="-10" max="40" step="0.5" data-k="pk_w" value="${v}" ${dis}>
           <input type="number" class="num" min="-500" max="500" step="0.5" data-k="pk_w" value="${v}" ${dis}></div>`;
         })()}
         ${(() => {
           const v = selPoint >= 0 ? KS(l.points[selPoint]) : 1, dis = selPoint < 0 ? 'disabled' : '';
-          return `<div class="row"><label title="Насколько плавно толщина предыдущего узла переходит в толщину этого узла (не зависит от кривизны). 1 — плавно по всему отрезку, 0 — без перехода: новая толщина начинается сразу от этого узла">Переход толщ.</label>
+          return `<div class="row"><label title="How smoothly the previous node's width blends into this node's width (independent of curvature). 1 — smooth along the whole segment, 0 — no transition: the new width starts right at this node">Width trans.</label>
           <input type="range" min="0" max="1" step="0.05" data-k="pk_s" value="${v}" ${dis}>
           <input type="number" class="num" min="0" max="1" step="0.05" data-k="pk_s" value="${v}" ${dis}></div>`;
         })()}
-        <div class="row btns"><button data-act="resetdir" id="resetDir" title="Вернуть автоматическое направление касательной (или двойной клик по ромбику)" ${selPoint >= 0 && l.points[selPoint].a !== undefined ? '' : 'disabled'}>Сбросить направление касательной</button></div>
-        <div class="row"><label class="wide"><input type="checkbox" data-k="closed" ${l.closed ? 'checked' : ''} ${n < 3 ? 'disabled' : ''}> Замкнутая</label></div>
+        <div class="row btns"><button data-act="resetdir" id="resetDir" title="Restore automatic tangent direction (or double-click the diamond)" ${selPoint >= 0 && l.points[selPoint].a !== undefined ? '' : 'disabled'}>Reset tangent direction</button></div>
+        <div class="row"><label class="wide"><input type="checkbox" data-k="closed" ${l.closed ? 'checked' : ''} ${n < 3 ? 'disabled' : ''}> Closed</label></div>
         <div class="row btns">
-          <button data-act="up" title="Поднять над другими линиями">Выше</button>
-          <button data-act="down" title="Опустить под другие линии">Ниже</button>
-          <button data-act="dup" title="Дублировать линию (Ctrl+D)">Копия</button>
+          <button data-act="up" title="Raise above other lines">Up</button>
+          <button data-act="down" title="Lower below other lines">Down</button>
+          <button data-act="dup" title="Duplicate line (Ctrl+D)">Copy</button>
         </div>
-        <h4>Точки изгиба (${n})</h4>
-        <div class="hint">Двойной клик по линии — добавить точку. Перетаскивайте точки на холсте. Удалить точку: ✕, правый клик, Alt+клик или Delete. Колонки: X, Y, кривизна <b>до</b> и <b>после</b> точки (или тяните ромбики касательной; Ctrl — обе стороны сразу), <b>утолщение</b> в px с каждой стороны, <b>переход</b> толщины в узел (0 — сразу, 1 — плавно).</div>
-        <div class="pts-head"><span class="idx">#</span><span>X</span><span>Y</span><span class="k">до</span><span class="k">после</span><span class="k">утолщ.</span><span class="k">перех.</span><span class="del"></span></div>
+        <h4>Bend points (${n})</h4>
+        <div class="hint">Double-click a line to add a point. Drag points on the canvas. Delete a point: ✕, right-click, Alt+click or Delete. Columns: X, Y, curvature <b>in</b> (before) and <b>out</b> (after) the point (or drag the tangent diamonds; Ctrl — both sides at once), <b>thickening</b> in px on each side, width <b>transition</b> into the node (0 — immediate, 1 — smooth).</div>
+        <div class="pts-head"><span class="idx">#</span><span>X</span><span>Y</span><span class="k">in</span><span class="k">out</span><span class="k">thick.</span><span class="k">trans.</span><span class="del"></span></div>
         <ol class="pts">${l.points.map((p, i) => `
           <li data-i="${i}" class="${i === selPoint ? 'sel' : ''}">
             <span class="idx">${i + 1}</span>
             <input type="number" step="any" data-pi="${i}" data-c="x" value="${r1(p.x)}" title="X, px">
             <input type="number" step="any" data-pi="${i}" data-c="y" value="${r1(p.y)}" title="Y, px">
-            <input type="number" step="0.05" min="0" max="5" data-pi="${i}" data-c="ti" value="${KI(p)}" class="k" title="Кривизна до точки (0 — угол)">
-            <input type="number" step="0.05" min="0" max="5" data-pi="${i}" data-c="to" value="${KO(p)}" class="k" title="Кривизна после точки (0 — угол)">
-            <input type="number" step="0.5" min="-500" max="500" data-pi="${i}" data-c="w" value="${KW(p)}" class="k" title="Утолщение в узле: px с каждой стороны (0 — нет)">
-            <input type="number" step="0.05" min="0" max="1" data-pi="${i}" data-c="s" value="${KS(p)}" class="k" title="Переход толщины в этот узел: 0 — сразу, 1 — плавно по всему отрезку">
-            <button data-act="delpt" data-i="${i}" title="Удалить точку" ${n <= 2 ? 'disabled' : ''}>✕</button>
+            <input type="number" step="0.05" min="0" max="5" data-pi="${i}" data-c="ti" value="${KI(p)}" class="k" title="Curvature before the point (0 — corner)">
+            <input type="number" step="0.05" min="0" max="5" data-pi="${i}" data-c="to" value="${KO(p)}" class="k" title="Curvature after the point (0 — corner)">
+            <input type="number" step="0.5" min="-500" max="500" data-pi="${i}" data-c="w" value="${KW(p)}" class="k" title="Thickening at node: px on each side (0 — none)">
+            <input type="number" step="0.05" min="0" max="1" data-pi="${i}" data-c="s" value="${KS(p)}" class="k" title="Width transition into this node: 0 — immediate, 1 — smooth along the whole segment">
+            <button data-act="delpt" data-i="${i}" title="Delete point" ${n <= 2 ? 'disabled' : ''}>✕</button>
           </li>`).join('')}</ol>
-        <button class="danger" data-act="delete">Удалить линию</button>`;
+        <button class="danger" data-act="delete">Delete line</button>`;
     } else {
       panel.innerHTML = `
-        <div class="ph"><h3>Заливка</h3><button class="x" data-act="close" title="Закрыть (Esc)">✕</button></div>
-        <div class="row"><label>Цвет</label><input type="color" data-k="color" value="${esc(f.color)}"></div>
-        <div class="row"><label>Непрозр.</label>
+        <div class="ph"><h3>Fill</h3><button class="x" data-act="close" title="Close (Esc)">✕</button></div>
+        <div class="row"><label>Color</label><input type="color" data-k="color" value="${esc(f.color)}"></div>
+        <div class="row"><label>Opacity</label>
           <input type="range" min="0" max="1" step="0.01" data-k="opacity" value="${f.opacity}">
           <span id="opVal">${Math.round(f.opacity * 100)}%</span></div>
         <div class="row"><label>X, px</label><input type="number" step="any" data-k="x" value="${r1(f.x)}" class="num"></div>
         <div class="row"><label>Y, px</label><input type="number" step="any" data-k="y" value="${r1(f.y)}" class="num"></div>
         <div class="row info" id="fillArea">${areaText(f)}</div>
-        <div class="row btns"><button data-act="pickcolor" title="Сделать цвет текущим для новых заливок">Цвет → текущий</button></div>
-        <div class="hint">Точка заливки заливает всё вокруг себя до ближайших линий. Она невидима — зажмите <b>Shift</b>, чтобы увидеть квадратики всех заливок и перетащить их.</div>
-        <button class="danger" data-act="delete">Удалить заливку</button>`;
+        <div class="row btns"><button data-act="pickcolor" title="Use this color for new fills">Color → current</button></div>
+        <div class="hint">A fill point fills everything around it up to the nearest lines. It is invisible — hold <b>Shift</b> to see the squares of all fills and drag them.</div>
+        <button class="danger" data-act="delete">Delete fill</button>`;
     }
   }
   function highlightPointRow() {
     panel.querySelectorAll('.pts li').forEach(li => li.classList.toggle('sel', +li.dataset.i === selPoint));
     const l = selLine(), lab = panel.querySelector('#ptkLabel');
     if (!l || !lab) return;
-    lab.textContent = selPoint >= 0 ? 'Точка ' + (selPoint + 1) : 'Точка — (выберите точку)';
+    lab.textContent = selPoint >= 0 ? 'Point ' + (selPoint + 1) : 'Point — (select a point)';
     const rd = panel.querySelector('#resetDir');
     if (rd) rd.disabled = !(selPoint >= 0 && l.points[selPoint].a !== undefined);
     const p = selPoint >= 0 ? l.points[selPoint] : null;
@@ -1152,7 +1152,7 @@
       }
       case 'dup': duplicateLine(l); break;
       case 'pickcolor':
-        cur.fillColor = f.color; $('#curFillColor').value = f.color; toast('Цвет заливки выбран'); break;
+        cur.fillColor = f.color; $('#curFillColor').value = f.color; toast('Fill color selected'); break;
     }
   });
 
@@ -1171,15 +1171,15 @@
   $('#btnSvg').addEventListener('click', exportSVG);
   $('#btnSize').addEventListener('click', () => openSizeDlg('resize'));
   $('#btnNew').addEventListener('click', () => {
-    if ((doc.lines.length || doc.fills.length) && !confirm('Создать новый холст? Несохранённый рисунок будет потерян.')) return;
+    if ((doc.lines.length || doc.fills.length) && !confirm('Create a new canvas? Unsaved drawing will be lost.')) return;
     openSizeDlg('new');
   });
 
   function updateDocInfo() {
     $('#docInfo').textContent = doc.unit === 'cm'
-      ? `${r2(doc.width / doc.dpi * CM_PER_INCH)} × ${r2(doc.height / doc.dpi * CM_PER_INCH)} см · ${doc.dpi} dpi`
+      ? `${r2(doc.width / doc.dpi * CM_PER_INCH)} × ${r2(doc.height / doc.dpi * CM_PER_INCH)} cm · ${doc.dpi} dpi`
       : `${doc.width} × ${doc.height} px`;
-    $('#btnSize').title = `Размер холста: ${doc.width} × ${doc.height} px, ${doc.dpi} dpi`;
+    $('#btnSize').title = `Canvas size: ${doc.width} × ${doc.height} px, ${doc.dpi} dpi`;
   }
 
   // ---------- canvas size dialog ----------
@@ -1201,10 +1201,10 @@
     const [W, H, dpi] = p;
     $('#szPx').textContent = szUnit.value === 'cm'
       ? `= ${W} × ${H} px`
-      : `= ${(W / dpi * CM_PER_INCH).toFixed(2)} × ${(H / dpi * CM_PER_INCH).toFixed(2)} см при ${dpi} dpi`;
-    if (W < 1 || H < 1) { err.textContent = 'Слишком маленький размер'; return false; }
+      : `= ${(W / dpi * CM_PER_INCH).toFixed(2)} × ${(H / dpi * CM_PER_INCH).toFixed(2)} cm at ${dpi} dpi`;
+    if (W < 1 || H < 1) { err.textContent = 'Size is too small'; return false; }
     if (W > MAX_SIDE || H > MAX_SIDE || W * H > MAX_PIXELS) {
-      err.textContent = `Слишком большой холст (максимум ${MAX_SIDE} px по стороне и ${MAX_PIXELS / 1e6} Мп)`; return false;
+      err.textContent = `Canvas is too large (maximum ${MAX_SIDE} px per side and ${MAX_PIXELS / 1e6} MP)`; return false;
     }
     return true;
   }
@@ -1215,7 +1215,7 @@
   }
   function openSizeDlg(mode) {
     dlgMode = mode;
-    $('#sizeTitle').textContent = mode === 'new' ? 'Новый холст' : 'Размер холста';
+    $('#sizeTitle').textContent = mode === 'new' ? 'New canvas' : 'Canvas size';
     $('#szScaleRow').hidden = mode === 'new';
     $('#szScale').checked = false;
     setDlgValues(doc.unit, doc.width, doc.height, doc.dpi);
@@ -1285,9 +1285,9 @@
     };
   }
   function normalize(o) {
-    if (!o || typeof o !== 'object') throw new Error('файл не содержит объект JSON');
+    if (!o || typeof o !== 'object') throw new Error('file does not contain a JSON object');
     const W = Math.round(+o.width), H = Math.round(+o.height);
-    if (!(W >= 1 && H >= 1 && W <= MAX_SIDE && H <= MAX_SIDE && W * H <= MAX_PIXELS)) throw new Error('неверный размер холста');
+    if (!(W >= 1 && H >= 1 && W <= MAX_SIDE && H <= MAX_SIDE && W * H <= MAX_PIXELS)) throw new Error('invalid canvas size');
     const num = (v, d) => Number.isFinite(+v) && v !== null && v !== '' ? +v : d;
     const d = makeDoc(W, H, o.unit === 'cm' ? 'cm' : 'px', clamp(num(o.dpi, 96), 1, 2400), isHex(o.background) ? o.background : '#ffffff');
     const v2 = num(o.version, 1) >= 2;
@@ -1332,7 +1332,7 @@
         const h = await window.showSaveFilePicker({ suggestedName: fileName + '.json', types: [{ description: 'LineArt JSON', accept: { 'application/json': ['.json'] } }] });
         const w = await h.createWritable(); await w.write(text); await w.close();
         fileName = h.name.replace(/\.json$/i, '');
-        toast('Сохранено: ' + h.name); return;
+        toast('Saved: ' + h.name); return;
       } catch (e) { if (e.name === 'AbortError') return; }
     }
     download(new Blob([text], { type: 'application/json' }), fileName + '.json');
@@ -1353,9 +1353,9 @@
       fileName = file.name.replace(/\.json$/i, '') || 'drawing';
       history = []; hIndex = -1;
       commit(); afterDocReplaced(); fit();
-      toast(`Загружено: ${file.name}`);
+      toast(`Loaded: ${file.name}`);
     } catch (err) {
-      alert('Не удалось открыть файл: ' + err.message);
+      alert('Could not open file: ' + err.message);
     }
   });
   // ---------- SVG export ----------
@@ -1491,7 +1491,7 @@
     try {
       download(new Blob([buildSVG()], { type: 'image/svg+xml' }), fileName + '.svg');
     } catch (err) {
-      alert('Не удалось экспортировать SVG: ' + err.message);
+      alert('Could not export SVG: ' + err.message);
     }
   }
 
